@@ -24,8 +24,8 @@ const DIP_MAX = 0.34; // pullback off peak, upper bound (deeper = broken, not a 
 const MIN_PRICE_MULT = 1.8; // still well above create price at entry
 const RES_MIN = 5; // real SOL reserves at entry
 const RES_MAX = 80;
-const INFLOW_MIN = 0.9; // net buy inflow, SOL over the last 5 slots
-const BUYERS_MIN = 5; // distinct buyers over the last 20 slots
+const INFLOW_MIN = 1.2; // net buy inflow, SOL over the last 5 slots
+const BUYERS_MIN = 6; // distinct buyers over the last 20 slots
 const SELL_RATIO_MAX = 0.45; // sell volume / buy volume over 20 slots
 const TOP_BUYER_MAX = 0.6; // largest buyer share of buy volume over 20 slots
 const AGE_MIN = 20; // slots since create
@@ -44,17 +44,17 @@ const EXPOSURE_CAP = 6.5; // SOL of total cost at risk
 const TP_GAIN = 0.18; // bank part of the position here
 const TP_FRAC = 0.35;
 const POST_TP_STOP = -0.1; // remainder stop vs its cost after banking
-const HARD_STOP = -0.16;
+const HARD_STOP = -0.13;
 const TRAIL_ARM = 3.0; // trailing stop arms only on blow-off peaks
 const TRAIL_FRAC = 0.4; // sell when price falls this far below the peak
-const TIME_EXIT = 45; // slots; extended while the trade is working
+const TIME_EXIT = 35; // slots; extended while the trade is working
 const TIME_EXIT_LONG = 1200;
 const STALE_SLOTS = 200; // no trades on the curve for this long: leave
 
 // ---- guardrail probes ----------------------------------------------------
 const PROBE_SOL = 0.02;
 const PROBE_TARGET = 24; // distinct round-tripped coins to aim for
-const PROBE_RES_MIN = 6;
+const PROBE_RES_MIN = 10;
 const PROBE_HOLD = 12; // slots before selling a probe back
 
 interface FlowTick { slot: number; sol: number; user: string }
@@ -335,6 +335,7 @@ await runBot({
         const coin = coins.get(mint)!;
         if (!curve || curve.complete || coin.creatorSold) continue;
         if (reservesOf(state, mint) < PROBE_RES_MIN) continue;
+        if (flowStats(coin, now).net6 <= 0) continue; // probe calm, bid-supported curves
         const maxBuy = state.maxBuyLamports(mint);
         if (maxBuy < lam(PROBE_SOL)) continue;
         orders.push({ side: 'buy', mint, quote_lamports: lam(PROBE_SOL), max_slippage_bps: 3000 });
