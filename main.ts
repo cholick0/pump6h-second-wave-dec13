@@ -18,7 +18,7 @@ const SOL = 1_000_000_000;
 const lam = (sol: number) => BigInt(Math.round(sol * SOL));
 
 // ---- entry filters -------------------------------------------------------
-const MIN_PEAK_MULT = 4.6; // peak price vs create price: demand already proven
+const MIN_PEAK_MULT = 5.5; // peak price vs create price: demand already proven
 const DIP_MIN = 0.2; // pullback off peak, lower bound
 const DIP_MAX = 0.34; // pullback off peak, upper bound (deeper = broken, not a dip)
 const MIN_PRICE_MULT = 1.8; // still well above create price at entry
