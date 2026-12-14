@@ -18,38 +18,38 @@ const SOL = 1_000_000_000;
 const lam = (sol: number) => BigInt(Math.round(sol * SOL));
 
 // ---- entry filters -------------------------------------------------------
-const MIN_PEAK_MULT = 3.0; // peak price vs create price: demand already proven
-const DIP_MIN = 0.18; // pullback off peak, lower bound
-const DIP_MAX = 0.38; // pullback off peak, upper bound (deeper = broken, not a dip)
+const MIN_PEAK_MULT = 3.4; // peak price vs create price: demand already proven
+const DIP_MIN = 0.2; // pullback off peak, lower bound
+const DIP_MAX = 0.34; // pullback off peak, upper bound (deeper = broken, not a dip)
 const MIN_PRICE_MULT = 1.8; // still well above create price at entry
-const RES_MIN = 4; // real SOL reserves at entry
-const RES_MAX = 90;
-const INFLOW_MIN = 0.7; // net buy inflow, SOL over the last 6 slots
-const BUYERS_MIN = 4; // distinct buyers over the last 25 slots
-const SELL_RATIO_MAX = 0.55; // sell volume / buy volume over 25 slots
-const TOP_BUYER_MAX = 0.65; // largest buyer share of buy volume over 25 slots
-const AGE_MIN = 15; // slots since create
-const AGE_MAX = 5000;
+const RES_MIN = 5; // real SOL reserves at entry
+const RES_MAX = 80;
+const INFLOW_MIN = 0.9; // net buy inflow, SOL over the last 5 slots
+const BUYERS_MIN = 5; // distinct buyers over the last 20 slots
+const SELL_RATIO_MAX = 0.45; // sell volume / buy volume over 20 slots
+const TOP_BUYER_MAX = 0.6; // largest buyer share of buy volume over 20 slots
+const AGE_MIN = 20; // slots since create
+const AGE_MAX = 4000;
 
 // ---- sizing --------------------------------------------------------------
-const ENTRY_SOL = 0.18;
-const ADD_SOL = 0.22; // pyramid step
-const ADD_STEP = 0.04; // price step between adds
-const STAKE_CAP = 0.9; // per-coin cost cap, normal
-const SURGE_MULT = 2.4; // cap multiplier when inflow/reserves are exceptional
+const ENTRY_SOL = 0.15;
+const ADD_SOL = 0.2; // pyramid step
+const ADD_STEP = 0.03; // price step between adds
+const STAKE_CAP = 0.85; // per-coin cost cap, normal
+const SURGE_MULT = 2.6; // cap multiplier when inflow/reserves are exceptional
 const MAX_MAIN = 4; // main positions (5th slot reserved for probes)
 const EXPOSURE_CAP = 6.5; // SOL of total cost at risk
 
 // ---- exits ---------------------------------------------------------------
-const TP_GAIN = 0.2; // bank part of the position here
-const TP_FRAC = 0.4;
-const POST_TP_STOP = -0.08; // remainder stop vs its cost after banking
-const HARD_STOP = -0.15;
-const TRAIL_ARM = 2.5; // trailing stop arms only on blow-off peaks
-const TRAIL_FRAC = 0.38; // sell when price falls this far below the peak
-const TIME_EXIT = 60; // slots; extended while the trade is working
-const TIME_EXIT_LONG = 1500;
-const STALE_SLOTS = 250; // no trades on the curve for this long: leave
+const TP_GAIN = 0.18; // bank part of the position here
+const TP_FRAC = 0.35;
+const POST_TP_STOP = -0.1; // remainder stop vs its cost after banking
+const HARD_STOP = -0.16;
+const TRAIL_ARM = 3.0; // trailing stop arms only on blow-off peaks
+const TRAIL_FRAC = 0.4; // sell when price falls this far below the peak
+const TIME_EXIT = 45; // slots; extended while the trade is working
+const TIME_EXIT_LONG = 1200;
+const STALE_SLOTS = 200; // no trades on the curve for this long: leave
 
 // ---- guardrail probes ----------------------------------------------------
 const PROBE_SOL = 0.02;
@@ -138,8 +138,8 @@ function flowStats(coin: Coin, now: number): FlowStats {
   let net6 = 0, buyVol = 0, sellVol = 0;
   const byBuyer = new Map<string, number>();
   for (const t of coin.flow) {
-    if (t.slot > now - 6) net6 += t.sol;
-    if (t.slot > now - 25) {
+    if (t.slot > now - 5) net6 += t.sol;
+    if (t.slot > now - 20) {
       if (t.sol > 0) {
         buyVol += t.sol;
         byBuyer.set(t.user, (byBuyer.get(t.user) ?? 0) + t.sol);
@@ -259,7 +259,7 @@ await runBot({
       // Pyramid into strength while fresh inflow confirms.
       if (!meta.buyPending && !meta.tpDone && coin && px >= meta.lastAddPx * (1 + ADD_STEP)) {
         const fs = flowStats(coin, now);
-        const surge = fs.net6 >= 4 || reservesOf(state, mint) >= 30;
+        const surge = fs.net6 >= 5 || reservesOf(state, mint) >= 25;
         const cap = STAKE_CAP * (surge ? SURGE_MULT : 1);
         const cost = Number(held.cost_lamports) / SOL;
         if (fs.net6 > 0 && cost < cap && exposureSol(state) < EXPOSURE_CAP) {
@@ -287,7 +287,7 @@ await runBot({
         const curve = state.curves.get(mint);
         if (!curve || curve.complete || coin.creatorSold || coin.p0 <= 0) continue;
         const prevExit = exits.get(mint);
-        if (prevExit && (prevExit.stopped || prevExit.count >= 2 || now - prevExit.slot < 80)) continue;
+        if (prevExit && (prevExit.stopped || prevExit.count >= 2 || now - prevExit.slot < 60)) continue;
         const px = priceOf(state, mint);
         if (px <= 0 || coin.peak / coin.p0 < MIN_PEAK_MULT) continue;
         const dip = 1 - px / coin.peak;
@@ -299,7 +299,7 @@ await runBot({
         const fs = flowStats(coin, now);
         if (fs.net6 < INFLOW_MIN || fs.buyers25 < BUYERS_MIN) continue;
         if (fs.sellRatio > SELL_RATIO_MAX || fs.topShare > TOP_BUYER_MAX) continue;
-        candidates.push({ mint, score: fs.net6 / Math.max(res, 1), net6: fs.net6 });
+        candidates.push({ mint, score: fs.net6, net6: fs.net6 });
       }
       candidates.sort((a, b) => b.score - a.score || (a.mint < b.mint ? -1 : 1));
       for (const cand of candidates) {
