@@ -33,7 +33,7 @@ const AGE_MAX = 4000;
 
 // ---- sizing --------------------------------------------------------------
 const ENTRY_SOL = 0.15;
-const ADD_SOL = 0.2; // pyramid step
+const ADD_SOL = 0.25; // pyramid step
 const ADD_STEP = 0.03; // price step between adds
 const STAKE_CAP = 0.85; // per-coin cost cap, normal
 const SURGE_MULT = 2.6; // cap multiplier when inflow/reserves are exceptional
@@ -77,6 +77,7 @@ interface Meta {
   buyPending: boolean;
   sellPending: boolean;
   filledSlot: number; // slot the entry fill was first seen, -1 until then
+  surge: boolean; // exceptional entry inflow/reserves: higher stake cap
 }
 
 const coins = new Map<string, Coin>();
@@ -240,10 +241,11 @@ await runBot({
       if (coin?.creatorSold) { sellAll(true); continue; }
       if (gain <= HARD_STOP) { sellAll(true); continue; }
       if (meta.tpDone && gain <= POST_TP_STOP) { sellAll(false); continue; }
-      if (meta.peak / costPx - 1 >= TRAIL_ARM && px <= meta.peak * (1 - TRAIL_FRAC)) { sellAll(false); continue; }
+      const trailFrac = reservesOf(state, mint) >= 25 ? 0.32 : TRAIL_FRAC;
+      if (meta.peak / costPx - 1 >= TRAIL_ARM && px <= meta.peak * (1 - trailFrac)) { sellAll(false); continue; }
       const heldSlots = now - meta.decidedSlot;
       if (heldSlots > TIME_EXIT && gain < 0.05) { sellAll(gain < 0); continue; }
-      if (heldSlots > TIME_EXIT_LONG) { sellAll(false); continue; }
+      if (heldSlots > TIME_EXIT_LONG && gain < 0.5) { sellAll(false); continue; }
       if (coin && now - coin.lastTradeSlot > STALE_SLOTS && gain < 0.1) { sellAll(gain < 0); continue; }
 
       if (!meta.tpDone && gain >= TP_GAIN) {
@@ -259,8 +261,7 @@ await runBot({
       // Pyramid into strength while fresh inflow confirms.
       if (!meta.buyPending && !meta.tpDone && coin && px >= meta.lastAddPx * (1 + ADD_STEP)) {
         const fs = flowStats(coin, now);
-        const surge = fs.net6 >= 5 || reservesOf(state, mint) >= 25;
-        const cap = STAKE_CAP * (surge ? SURGE_MULT : 1);
+        const cap = STAKE_CAP * (meta.surge ? SURGE_MULT : 1);
         const cost = Number(held.cost_lamports) / SOL;
         if (fs.net6 > 0 && cost < cap && exposureSol(state) < EXPOSURE_CAP) {
           const want = Math.min(ADD_SOL, cap - cost);
@@ -312,6 +313,7 @@ await runBot({
         metas.set(cand.mint, {
           probe: false, decidedSlot: now, peak: priceOf(state, cand.mint), tpDone: false,
           adds: 0, lastAddPx: priceOf(state, cand.mint), buyPending: true, sellPending: false, filledSlot: -1,
+          surge: cand.net6 >= 5 || reservesOf(state, cand.mint) >= 25,
         });
       }
     }
@@ -338,7 +340,7 @@ await runBot({
         orders.push({ side: 'buy', mint, quote_lamports: lam(PROBE_SOL), max_slippage_bps: 3000 });
         metas.set(mint, {
           probe: true, decidedSlot: now, peak: priceOf(state, mint), tpDone: false,
-          adds: 0, lastAddPx: priceOf(state, mint), buyPending: true, sellPending: false, filledSlot: -1,
+          adds: 0, lastAddPx: priceOf(state, mint), buyPending: true, sellPending: false, filledSlot: -1, surge: false,
         });
         break;
       }
