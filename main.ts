@@ -32,8 +32,8 @@ const AGE_MIN = 20; // slots since create
 const AGE_MAX = 4000;
 
 // ---- sizing --------------------------------------------------------------
-const ENTRY_SOL = 0.15;
-const ADD_SOL = 0.25; // pyramid step
+const ENTRY_SOL = 0.2;
+const ADD_SOL = 0.3; // pyramid step
 const ADD_STEP = 0.03; // price step between adds
 const STAKE_CAP = 0.85; // per-coin cost cap, normal
 const SURGE_MULT = 2.6; // cap multiplier when inflow/reserves are exceptional
@@ -47,14 +47,14 @@ const POST_TP_STOP = -0.1; // remainder stop vs its cost after banking
 const HARD_STOP = -0.16;
 const TRAIL_ARM = 3.0; // trailing stop arms only on blow-off peaks
 const TRAIL_FRAC = 0.4; // sell when price falls this far below the peak
-const TIME_EXIT = 35; // slots; extended while the trade is working
+const TIME_EXIT = 45; // slots; extended while the trade is working
 const TIME_EXIT_LONG = 1200;
 const STALE_SLOTS = 200; // no trades on the curve for this long: leave
 
 // ---- guardrail probes ----------------------------------------------------
 const PROBE_SOL = 0.02;
 const PROBE_TARGET = 24; // distinct round-tripped coins to aim for
-const PROBE_RES_MIN = 10;
+const PROBE_RES_MIN = 6;
 const PROBE_HOLD = 12; // slots before selling a probe back
 
 interface FlowTick { slot: number; sol: number; user: string }
@@ -335,7 +335,6 @@ await runBot({
         const coin = coins.get(mint)!;
         if (!curve || curve.complete || coin.creatorSold) continue;
         if (reservesOf(state, mint) < PROBE_RES_MIN) continue;
-        if (flowStats(coin, now).net6 <= 0) continue; // probe calm, bid-supported curves
         const maxBuy = state.maxBuyLamports(mint);
         if (maxBuy < lam(PROBE_SOL)) continue;
         orders.push({ side: 'buy', mint, quote_lamports: lam(PROBE_SOL), max_slippage_bps: 3000 });
