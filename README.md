@@ -12,15 +12,15 @@ Paper money only; no real funds are traded.
 ## Strategy: second-wave dip rider
 
 Most pump.fun curves that ever pay have already proven demand once: price ran several
-times above the create price. The tradeable moment is the second wave — an 18–38%
+times above the create price. The tradeable moment is the second wave — a 20–34%
 pullback off that peak while fresh buy inflow is already returning, with several
 distinct buyers, low sell pressure, no single dominant buyer, and a creator who has
 not sold.
 
-- Enter small (0.18 SOL, respecting the 1%-of-reserve order cap), pyramid +0.22 SOL
-  per +4% step while inflow stays positive, per-coin stake cap 0.9 SOL (2.4x on
+- Enter small (0.2 SOL, respecting the 1%-of-reserve order cap), pyramid +0.3 SOL
+  per +3% step while inflow stays positive, per-coin stake cap 0.85 SOL (2.6x on
   exceptional inflow or deep reserves).
-- Bank 40% at +20%; the remainder rides behind a -8% stop vs cost, a -15% hard stop,
+- Bank 30% at +25%; the remainder rides behind a -8% stop vs cost, a -15% hard stop,
   and a loose trailing stop that arms only on blow-off peaks (+250%).
 - Creator-sell, staleness, and time exits cut dead trades. Stopped-out coins are
   blacklisted; one re-entry is allowed after a non-stop exit.

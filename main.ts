@@ -37,7 +37,7 @@ const ADD_SOL = 0.3; // pyramid step
 const ADD_STEP = 0.03; // price step between adds
 const STAKE_CAP = 0.85; // per-coin cost cap, normal
 const SURGE_MULT = 2.6; // cap multiplier when inflow/reserves are exceptional
-const MAX_MAIN = 5; // main positions; probes take a slot only when one is free
+const MAX_MAIN = 4; // main positions (5th slot reserved for probes)
 const EXPOSURE_CAP = 6.5; // SOL of total cost at risk
 
 // ---- exits ---------------------------------------------------------------
