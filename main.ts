@@ -41,8 +41,8 @@ const MAX_MAIN = 4; // main positions (5th slot reserved for probes)
 const EXPOSURE_CAP = 6.5; // SOL of total cost at risk
 
 // ---- exits ---------------------------------------------------------------
-const TP_GAIN = 0.18; // bank part of the position here
-const TP_FRAC = 0.35;
+const TP_GAIN = 0.25; // bank part of the position here
+const TP_FRAC = 0.3;
 const POST_TP_STOP = -0.1; // remainder stop vs its cost after banking
 const HARD_STOP = -0.16;
 const TRAIL_ARM = 3.0; // trailing stop arms only on blow-off peaks
